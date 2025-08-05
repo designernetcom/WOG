@@ -1049,6 +1049,136 @@
                 });
             });
         </script>
+
+<script>
+  $(document).ready(function () {
+    $('#myForm').on('submit', function (e) {
+      e.preventDefault();
+
+      const name = $('#name').val().trim();
+      const email = $('#email').val().trim();
+      const phone = $('#phone').val().trim();
+    //   const location = $('#location').val().trim();
+      const message = $('#message').val().trim();
+
+    const nameRegex = /^[a-zA-Z\s]+$/;
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const phoneRegex = /^[0-9]{10,15}$/;
+
+    //  🛑 Phone Validation
+  if (phone === '' || !phone.match(phoneRegex)) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Invalid Phone',
+          text: 'Please enter a valid phone number.',
+          timer: 2000,
+          showConfirmButton: false
+        });
+        $('#phone').focus();
+        return false;
+      }
+
+    //   🛑 Name Validation
+      if (name === '' || !name.match(nameRegex)) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Invalid Name',
+          text: 'Please enter a valid name (letters and spaces only).',
+          timer: 2000,
+          showConfirmButton: false
+        });
+        $('#name').focus();
+        return false;
+      }
+
+    //   🛑 Email Validation
+      if (email === '' || !email.match(emailRegex)) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Invalid Email',
+          text: 'Please enter a valid email address.',
+          timer: 2000,
+          showConfirmButton: false
+        });
+        $('#email').focus();
+        return false;
+      }
+
+      // 🛑 Location Validation
+    //   if (location === '') {
+    //     Swal.fire({
+    //       icon: 'warning',
+    //       title: 'Missing Location',
+    //       text: 'Please enter your location.',
+    //       timer: 2000,
+    //       showConfirmButton: false
+    //     });
+    //     $('#location').focus();
+    //     return false;
+    //   }
+
+      // 🛑 Message Validation
+      if (message === '') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Empty Message',
+          text: 'Please enter your message.',
+          timer: 2000,
+          showConfirmButton: false
+        });
+        $('#message').focus();
+        return false;
+      }
+
+      // ✅ Submit the form via AJAX
+      $('#btn_submit').prop('disabled', true).val('Sending...');
+
+      const formData = new FormData(this);
+
+      $.ajax({
+        url: 'contact_valid.php',
+        type: 'POST',
+        data: formData,
+        contentType: false,
+        processData: false,
+        success: function (response) {
+          if (response.trim() === 'sent') {
+            Swal.fire({
+              icon: 'success',
+              title: 'Message Sent!',
+              text: 'Thank you for reaching out to us.',
+              timer: 3000,
+              showConfirmButton: false
+            });
+            $('#myForm')[0].reset();
+            $('#btn_submit').prop('disabled', false).val('Sent');
+          } else {
+            Swal.fire({
+              icon: 'error',
+              title: 'Submission Failed',
+              text: response,
+              timer: 3000,
+              showConfirmButton: false
+            });
+            $('#btn_submit').prop('disabled', false).val('Retry');
+          }
+        },
+        error: function () {
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: 'Something went wrong. Please try again later.',
+            timer: 3000,
+            showConfirmButton: false
+          });
+          $('#btn_submit').prop('disabled', false).val('Retry');
+        }
+      });
+    });
+  });
+</script>
+
+
 </body>
 
 </html>

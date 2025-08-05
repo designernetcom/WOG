@@ -1,111 +1,87 @@
-<?php 
-//print_r($_POST);exit();
-
-
-$error="";
-
-
-if(!isset($_POST['name']) || $_POST['name']=="")
-{
-    $error .="\nName is required";
-}
-
-else
-{
-    if(!preg_match('/^[a-zA-Z\\s]*$/',$_POST['name']))
-    {
-        $error .="\nEnter valid Name";
-    }
-}
-
-if(!isset($_POST['email']) || $_POST['email']=="")
-{
-    $error .=" \nEmail Id is required";
-}
-else
-{
-    if (!filter_var($_POST['email'], FILTER_VALIDATE_EMAIL)) 
-    {   
-    
-        $error .=" \nEnter valid Email Id";
-    }
-}
-
-
-if(!isset($_POST['message']) || $_POST['message']=="" || trim($_POST['message'])=="")
-{
-    $error .=" \nMessage is required";
-}
+<?php
+// Use Composer or manual include
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
-if($error=="")
-{
 
-        extract($_POST);
-       
-        
-        
-        require 'PHPMailer/src/Exception.php';
-        require 'PHPMailer/src/PHPMailer.php';
-        require 'PHPMailer/src/SMTP.php';
-        
-        $mail = new PHPMailer(true);
-       
-        $mail->IsSMTP();                                      // Set mailer to use SMTP
-      
-        $mail->Host = "smtp.gmail.com";              // Specify main and backup SMTP servers
-        $mail->SMTPAuth = true;                               // Enable SMTP authentication
-        $mail->Username = 'designernetcom@gmail.com';                 // SMTP username
-        $mail->Password = 'ghyawntdxubcnkhr';                           // SMTP password
-        $mail->SMTPSecure = 'ssl';                            // Enable TLS encryption, `ssl` also accepted
-        $mail->Port = 465;                                    // TCP port to connect to
-      //  $mail->Port = 587;                                    // TCP port to connect to
-       
-       
-        $message_body="<html><body><table border=5px>";
-        $message_body.="<tr><td colspan='2' style='color : #C50B33; font-size : 20px; '><b>Request For Contact Form</b></td></tr>";
-        $message_body.="<tr><td>Contact's Full Name : </td><td>".$_POST['name']."</td></tr>";
-        $message_body.="<tr><td>Contact's Email : </td><td>".$_POST['email']."</td></tr>";
-        $message_body.="<tr><td>Contact's Number : </td><td>".$_POST['phone']."</td></tr>";
-        
-        $message_body.="<tr><td>Contact's Message : </td><td>".$_POST['message']."</td></tr>";
-        $message_body.="</table></body></html>"; 
-    
-       
-        $mail->From = '
-project@wogroup.in';
-        $mail->FromName ='
-project@wogroup.in'; 
-		$mail->addAddress('
-project@wogroup.in'); 
-       
-       // $mail->AddAttachment( $_FILES['file']['tmp_name'], $_FILES['file']['name'] );
-        $mail->Subject  = 'WO Group';
-        $mail->isHTML(true);
-        $mail->Body = $message_body;
+// Collect and sanitize inputs
+$name    = isset($_POST['name']) ? trim($_POST['name']) : '';
+$email   = isset($_POST['email']) ? trim($_POST['email']) : '';
+$phone   = isset($_POST['phone']) ? trim($_POST['phone']) : '';
+$message = isset($_POST['message']) ? trim($_POST['message']) : '';
 
-        if(!$mail->send())
-         {
-            echo "Sorry, error occured this time sending your Mail.Please send again..!";
-        } 
-        else 
-        {
-            echo "sent";
-        }
-        $mail->ClearAllRecipients();
-        //$mail->clearAttachments();
-        $mail->addAddress($_POST['email']);
-        $message_body="Thank You....We Will Back To You Soon..";
-        $mail->Subject  = 'WO Group';
-        $mail->Body = $message_body;
-        $mail->send();
-         
+$error = "";
 
-
+// ✅ Name validation
+if ($name == "" || !preg_match('/^[a-zA-Z\s]+$/', $name)) {
+    $error .= "\nEnter a valid Name.";
 }
 
-else
-{   
+// ✅ Email validation
+if ($email == "" || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $error .= "\nEnter a valid Email Id.";
+}
+
+// ✅ Phone validation (10 to 15 digits)
+if ($phone == "" || !preg_match('/^[0-9]{10,15}$/', $phone)) {
+    $error .= "\nEnter a valid Phone Number.";
+}
+
+// ✅ Message validation
+if ($message == "") {
+    $error .= "\nMessage is required.";
+}
+
+if ($error == "") {
+    require 'PHPMailer/src/Exception.php';
+    require 'PHPMailer/src/PHPMailer.php';
+    require 'PHPMailer/src/SMTP.php';
+
+    $mail = new PHPMailer(true);
+    try {
+        // Server settings
+        $mail->isSMTP();
+        $mail->Host = 'smtp.gmail.com';
+        $mail->SMTPAuth = true;
+        $mail->Username = 'designernetcom@gmail.com';  // 🔐 Use environment variables in production
+        $mail->Password = 'ghyawntdxubcnkhr';          // 🔐 App password (don’t expose in real apps)
+        $mail->SMTPSecure = 'ssl';
+        $mail->Port = 465;
+
+        // Email Content
+        $mail->setFrom('project@wogroup.in', 'WO Group');
+        $mail->addAddress('project@wogroup.in'); // Admin Email
+        $mail->isHTML(true);
+        $mail->Subject = 'WO Group - New Contact Request';
+        
+        $body = "
+        <html><body>
+        <h3 style='color:#C50B33;'>Contact Request</h3>
+        <table border='1' cellpadding='8'>
+            <tr><td><strong>Name</strong></td><td>{$name}</td></tr>
+            <tr><td><strong>Email</strong></td><td>{$email}</td></tr>
+            <tr><td><strong>Phone</strong></td><td>{$phone}</td></tr>
+            <tr><td><strong>Message</strong></td><td>{$message}</td></tr>
+        </table>
+        </body></html>
+        ";
+
+        $mail->Body = $body;
+
+        // Send admin mail
+        $mail->send();
+
+        // Send confirmation to user
+        $mail->clearAllRecipients();
+        $mail->addAddress($email);
+        $mail->Subject = 'WO Group - Thank You';
+        $mail->Body = "<p>Thank you for contacting us. We’ll get back to you shortly.</p>";
+        $mail->send();
+
+        echo 'sent';
+    } catch (Exception $e) {
+        echo "Mail Error: " . $mail->ErrorInfo;
+    }
+} else {
     echo $error;
 }
 ?>
